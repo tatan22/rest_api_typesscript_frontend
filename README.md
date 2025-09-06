@@ -1,71 +1,87 @@
-# Guia del Proyecto
+# Descripción del Proyecto
 
-## Instalación de Tailwindcss y Vite
+Este proyecto consiste en un frontend desarrollado con **React**, **Vite** y **TailwindCSS**, enfocado en consumir una **REST API** creada en el backend. La aplicación maneja rutas con **React Router DOM** y permite la creación y gestión de formularios de manera eficiente utilizando las **Data API** de React Router.
 
-Debemos ir a la pagina de instalación de Vite y Tailwindcss y seguir el paso a paso de la documentación de cada uno.
-[Documentación de Vite](https://vitejs.dev/guide/)
+## Tecnologías Implementadas
 
-## Agregar React Router Dom
+- **React 18** con Vite como bundler.
+- **TailwindCSS** para estilos responsivos y eficientes.
+- **React Router DOM** (v6.4+) para manejo de rutas, formularios y data API.
+- **Valibot** para validación de datos de formularios.
+- **Axios** para comunicación con la REST API.
+- **useLoaderData y useActionData** para manejo de datos de loaders y acciones.
+- **useNavigate y useFetcher** para navegación programática y manejo de estados de carga en formularios.
+- **Netlify / Vercel** como plataformas de deployment del frontend.
 
-Instalamos el modulo de react router dom con el comando "npm install react-router-dom"
+### Funcionalidades Principales
 
-Este vinculo unas nuevas API's o conocidas como data API's.
+- Creación y validación de formularios usando `Form` y `Action` de React Router.
+- Obtención de datos mediante `useLoaderData` y manejo de respuestas de acciones con `useActionData`.
+- Validación de datos de formularios con **Valibot**, incluyendo transformación de tipos (`pipe`, `string`, `number`, `transform`).
+- Comunicación con la REST API usando Axios.
+- Implementación del patrón **ROA** (REST-Oriented Architecture) para separar presentación y datos.
+- Gestión de rutas y layouts reutilizables mediante `Outlet`.
+- Manejo de errores HTTP comunes, como **405 Method Not Allowed**.
+- Redireccionamiento y paso de datos entre componentes con `useNavigate` y `useLocation`.
 
-- Desde la version 6.4 de React Router agregaron un nuevo router que te permite utilizar lo que
-  se conoce como data API's.
-- Estas API's te permiten obtener datos de una API de forma muy eficiente.
-- También permite manejar entrada de datos desde un formulario.
+### Estructura del Proyecto
 
-> implantamos outlet para reutilizar el layout de la aplicación
+- `/src` → Código fuente de la aplicación.
+  - `/components` → Componentes reutilizables.
+  - `/pages` → Páginas principales.
+  - `/services` → Comunicación con API y validaciones.
+  - `/types` → Tipos TypeScript y esquemas de Valibot.
+  - `/router.tsx` → Configuración de rutas y actions.
+- `/public` → Recursos públicos, imágenes y assets.
 
-## Creación de Formularios en React
+### Consideraciones
 
-Usaremos Action en React Router para crear formularios.
+- Proyecto optimizado para **SPA**.
+- Validación de formularios centralizada y robusta.
+- Preparado para **deployment** en hosting especializado de frontend.
 
-- Se usan para procesar la entrada de datos en un formulario y enviarlos a una API.
-- Para ello deberás importar un componente llamado `<Form>` de react-router-dom>, crear una función y en tu router decirle que
-  función debe ejecutarse en el action de tu ruta.
+---
 
-```tsx
-action={async ({ request }) => {
-          return {};
-        }}
-<Form className="mt-10"
-        method="post"
-        >
-</Form>
+### Problemas Presentados y Soluciones - Frontend
+
+### 1. Error con el método `coerce` de Valibot
+
+**Problema:**
+El proyecto originalmente usaba el método `coerce` para convertir tipos de datos (por ejemplo, string a number) en los schemas de validación. Al actualizar Valibot, este método ya no existía, generando errores en la compilación y en la validación de formularios.
+
+**Solución:**
+Se reemplazó el uso de `coerce` utilizando `pipe`, `string`, `transform` y `number` según la nueva documentación de Valibot. Esto permite transformar correctamente los datos de entrada:
+
+```ts
+import { pipe, string, transform, number } from "valibot";
+// Ejemplo de schema para convertir string a number
+const schema = pipe(
+ string(),
+ transform((val) => Number(val)),
+ number()
+);
 ```
 
-### Obtener los datos del formulario
+### 2. Error 405 – Método no permitido en formularios
 
-Antes los obteníamos del useState, pero react router dom nos permite obtener los datos del formulario en el action.
+**Problema:**
+Al enviar datos desde un `<Form>` de React Router, se recibía un error 405 indicando que el método HTTP no estaba permitido.
+
+**Solución:**
+Se verificó que el atributo `action` del `<Form>` apuntara correctamente a la ruta que procesaba los datos, asegurando que se utilizara el método HTTP correcto (`POST` o `PUT` según corresponda).
+
+### 3. Problemas con los datos del formulario
+
+**Problema:**
+Se estaba obteniendo los datos del formulario usando `useState`, lo que dificultaba la integración con React Router Data API (`action`).
+
+**Solución:**
+Se adoptó el patrón recomendado de React Router: usar el `action` de la ruta para procesar los datos del formulario y luego obtenerlos en el componente con `useActionData()`. Esto simplificó la gestión de datos y la validación con Valibot.
 
 ```tsx
+// Obtener datos en action
 const data = await request.formData();
+
+// Convertir a objeto
+const formDataObject = Object.fromEntries(data);
 ```
-
-> para obtener los datos de un formData [...formData]
-> otra opción es Object.fromEntries(formData)
-
-En el momento que tenga un return en mis action están disponible en mis componentes por medio de un hook llamado useActionData().
-Creamos un componente para mostrar el error
-
-## Comunicarme con la REST API y crea un producto
-
-Creamos el directorio services para crear la comunicación con la API.
-
-no usaremos ZOD para validar los datos si no valibot, una librería para validación de datos.
-
-> npm i valibot
-
-## Uso de Valibot
-
-Cunado es un proyecto grande lo recomendado es tener un directorio para types y los schemas de valibot, pero
-como este proyecto es peque;o solo vamos a tener la de types.
-
-- Creamos el Draft de Valibot y lo importamos en el services.
-- También importamos safeParse para validar los datos.
-- para debugger valibot usamos console.log , en issue buscamos path e input.
-- Una vez pasamos la validación mandamos los datos por medio de axios a la API.
-  - instalamos axios con "npm i axios" y lo importamos.
-  - Recomendación crear una variable de entrono local con la url de la API.
